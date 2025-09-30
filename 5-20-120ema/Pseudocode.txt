@@ -1,0 +1,125 @@
+# Inputs: daily QQQ bars with O/H/L/C; brokerage for TQQQ/SQQQ
+# Evaluate at close t; submit orders for next open t+1.
+
+init:
+  position = "FLAT"
+  path = "NONE"
+  scale_steps = 0
+  was_below = False
+  short_stop_level = None
+  pos_target_notional = None
+
+params:
+  EMA_FAST = 5; EMA_MID = 20; EMA_SLOW = 120
+  tol_abs = 0.01; tol_rel = 0.0005
+  warmup_bars = 120
+
+def tol(px): return max(tol_abs, tol_rel * px)
+def gt(a,b,px): return a > b + tol(px)
+def lt(a,b,px): return a < b - tol(px)
+def eq(a,b,px): return abs(a-b) <= tol(px)
+
+def cross_up(a,b,px, a_prev,b_prev,px_prev):
+    return (a_prev <= b_prev + tol(px_prev)) and gt(a,b,px)
+
+def cross_dn(a,b,px, a_prev,b_prev,px_prev):
+    return (a_prev >= b_prev - tol(px_prev)) and lt(a,b,px)
+
+for each bar t (have access to previous bar t-1):
+  compute EMA5, EMA20, EMA120 on QQQ Close
+  px = Close[t]; px_prev = Close[t-1]
+  # guards
+  if t.index < warmup_bars:
+      continue  # or only process exits if already in a trade
+
+  # equality guard for new entries (not for exits)
+  equal_emAs = (eq(EMA5, EMA20, px) or eq(EMA20, EMA120, px) or eq(EMA5, EMA120, px))
+
+  # ---- HANDLE EXISTING POSITION EXITS/STOPS FIRST ----
+  exit_signal = False
+  if position == "LONG":
+      if path == "LONG_21":
+          if (px < EMA120 * 0.98) or lt(EMA20, EMA120, px):
+              exit_signal = True
+      if not exit_signal:
+          if path == "LONG_11":
+              if cross_dn(EMA5, EMA20, px, EMA5_prev, EMA20_prev, px_prev):
+                  exit_signal = True
+          elif path == "LONG_21":
+              was_below = was_below or lt(EMA5, EMA20, px)
+              # require at least one cross up after entry before first cross down exits
+              # simplest: track a flag 'saw_cross_up'
+              if not state.get('saw_cross_up', False):
+                  if cross_up(EMA5, EMA20, px, EMA5_prev, EMA20_prev, px_prev):
+                      state['saw_cross_up'] = True
+              else:
+                  if cross_dn(EMA5, EMA20, px, EMA5_prev, EMA20_prev, px_prev):
+                      exit_signal = True
+
+      if exit_signal:
+          place_order_next_open("SELL_ALL_TQQQ")
+          reset_state()
+          continue
+      # scaling after exits checked
+      if path == "LONG_11":
+          if gt(EMA5, EMA20, px) and gt(EMA20, EMA120, px) and scale_steps < 4:
+              place_order_next_open("BUY_TQQQ_NOTIONAL", pos_target_notional)  # another 25%
+              scale_steps += 1
+      elif path == "LONG_21":
+          if (px < EMA20) and (px > EMA120) and scale_steps < 4:
+              place_order_next_open("BUY_TQQQ_NOTIONAL", pos_target_notional)
+              scale_steps += 1
+
+  elif position == "SHORT":
+      # model QQQ-keyed stop using next bar's high in backtest; here we mark the intent:
+      # (runtime agent would run an intraday watcher; backtest handles on t+1)
+      exit_on_close = False
+      if gt(EMA20, EMA120, px):
+          exit_on_close = True
+      elif cross_up(EMA5, EMA20, px, EMA5_prev, EMA20_prev, px_prev) or (px > EMA120):
+          exit_on_close = True
+
+      if exit_on_close:
+          place_order_next_open("SELL_ALL_SQQQ")
+          reset_state()
+          continue
+
+      # scaling
+      if lt(EMA5, EMA120, px) and scale_steps < 2:
+          place_order_next_open("BUY_SQQQ_NOTIONAL", pos_target_notional)  # another 50%
+          scale_steps += 1
+
+  # ---- ENTRIES WHEN FLAT (and not equal_emAs) ----
+  if position == "FLAT" and not equal_emAs:
+      # short entry priority
+      if lt(EMA5, EMA120, px):
+          position = "SHORT"
+          path = "SHORT"
+          scale_steps = 1
+          short_stop_level = High[t] * 1.02
+          pos_target_notional = 0.50 * equity()
+          place_order_next_open("BUY_SQQQ_NOTIONAL", pos_target_notional)
+          continue
+
+      # long entries
+      if gt(EMA5, EMA20, px) and gt(EMA20, EMA120, px):
+          position = "LONG"; path = "LONG_11"; scale_steps = 1
+          pos_target_notional = 0.25 * equity()
+          state['saw_cross_up'] = False  # not needed for LONG_11 but keep consistent
+          place_order_next_open("BUY_TQQQ_NOTIONAL", pos_target_notional)
+          continue
+
+      if gt(EMA20, EMA120, px) and (px < (EMA20+EMA120)/2) and (px > EMA120):
+          position = "LONG"; path = "LONG_21"; scale_steps = 1
+          pos_target_notional = 0.25 * equity()
+          was_below = lt(EMA5, EMA20, px)
+          state['saw_cross_up'] = False
+          place_order_next_open("BUY_TQQQ_NOTIONAL", pos_target_notional)
+          continue
+
+# utilities
+def reset_state():
+    global position, path, scale_steps, was_below, short_stop_level, pos_target_notional
+    position = "FLAT"; path = "NONE"; scale_steps = 0
+    was_below = False; short_stop_level = None; pos_target_notional = None
+    state['saw_cross_up'] = False

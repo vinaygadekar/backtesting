@@ -1,0 +1,68 @@
+# 5-20-120 EMA Strategy Configuration
+# This strategy trades QQQ using TQQQ (3x long) and SQQQ (3x short) based on EMA crossovers
+
+strategy:
+  name: "EMA5_20_120Strategy"
+  description: "5-20-120 EMA strategy with multiple entry paths and scaling"
+  
+  # EMA Parameters
+  ema_fast: 5          # Fast EMA period
+  ema_mid: 20          # Medium EMA period  
+  ema_slow: 120        # Slow EMA period
+  
+  # Tolerance Parameters (for noise reduction)
+  tol_abs: 0.01        # Absolute tolerance (1 cent)
+  tol_rel: 0.0005      # Relative tolerance (5 basis points)
+  
+  # Strategy Parameters
+  warmup_bars: 120     # Minimum bars before strategy starts
+  
+  # Position Sizing
+  long_position_size: 0.25    # 25% per scale for long positions
+  short_position_size: 0.50   # 50% per scale for short positions
+  max_long_scales: 4          # Maximum 4 scales for long (100% total)
+  max_short_scales: 2         # Maximum 2 scales for short (100% total)
+  
+  # Stop Loss Parameters
+  long_21_stop_multiplier: 0.98  # 2% below EMA120 for LONG_21 stop
+
+# Data Configuration
+data:
+  symbol: "QQQ"        # Primary symbol for signals
+  timeframe: "1d"      # Daily timeframe
+  start_date: "2020-01-01"
+  end_date: "2024-12-31"
+  
+  # Trading Instruments
+  long_instrument: "TQQQ"   # 3x long QQQ ETF
+  short_instrument: "SQQQ"  # 3x short QQQ ETF
+
+# Backtest Configuration
+backtest:
+  initial_capital: 100000
+  commission: 0.001    # 0.1% commission per trade
+  slippage: 0.0005     # 5 bps slippage
+  
+  # Risk Management
+  max_position_size: 1.0     # Maximum 100% of capital
+  position_sizing_method: "fixed_fractional"
+
+# Output Configuration
+output:
+  save_signals: true
+  save_trades: true
+  save_performance: true
+  plot_results: true
+  
+  # File paths (relative to strategy folder)
+  signals_file: "signals.csv"
+  trades_file: "trades.csv"
+  performance_file: "performance.csv"
+  plot_file: "strategy_plot.png"
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  log_trades: true
+  log_signals: false
+  log_performance: true

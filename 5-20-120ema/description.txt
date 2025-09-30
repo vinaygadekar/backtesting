@@ -1,0 +1,175 @@
+Universe & Data
+
+Signal source: QQQ (daily bars, adjusted for splits/dividends if available)
+
+Trade instruments:
+
+LONG exposure via TQQQ (3× long QQQ)
+
+BEAR exposure via SQQQ (3× short QQQ)
+
+Indicator prices: use QQQ Close.
+
+Computation time: compute at daily close of bar t; execute orders at next session open (bar t+1).
+
+Parameters (tunable; defaults below)
+
+ema_fast_len = 5
+
+ema_mid_len = 20
+
+ema_slow_len = 120
+
+tol_abs = 0.01 # 1 cent min tolerance
+
+tol_rel = 0.0005 # 5 bps of price
+
+warmup_bars = 120
+
+Sizing (by path):
+
+Long 1.1/1.2: 4 scales × 25% each (max 100%)
+
+Long 2.1/2.2: 4 scales × 25% each (max 100%)
+
+Short: 2 scales × 50% each (max 100%)
+
+Stops & guards:
+
+Long(2.x) stop: Close < EMA120 * 0.98 OR EMA20 < EMA120
+
+Short initial stop: QQQ entry-bar High × 1.02 (QQQ-keyed)
+
+Portfolio caps: Max combined notional in TQQQ/SQQQ = 100% of equity at entry for that position.
+
+Slippage/fees (for backtests): add at least 5–10 bps slippage per trade; include fees.
+
+State (persisted)
+
+position ∈ {FLAT, LONG, SHORT}
+
+path ∈ {NONE, LONG_11, LONG_21, SHORT}
+
+scale_steps ∈ ℤ (0..4 for long paths; 0..2 for short)
+
+was_below ∈ {true,false} (used only for LONG_21 logic)
+
+short_stop_level ∈ ℝ or null (QQQ price)
+
+pos_target_notional ∈ ℝ (fixed at first entry of the current position = k% of equity at entry; each scale adds the same k%)
+
+Invariant: you can hold only one side (LONG via TQQQ or SHORT via SQQQ) or be FLAT—never both.
+
+Helper definitions
+
+tol(price) := max(tol_abs, tol_rel * price)
+
+gt(a,b,px) := a > b + tol(px)
+lt(a,b,px) := a < b - tol(px)
+eq(a,b,px) := abs(a-b) <= tol(px)
+
+CrossUp(a,b,px):= (a_prev <= b_prev + tol(px_prev)) && gt(a,b,px)
+
+CrossDown(a,b,px):= (a_prev >= b_prev - tol(px_prev)) && lt(a,b,px)
+
+Where px is QQQ Close at time t (and px_prev at t-1).
+
+Derived values (on each bar close t)
+
+EMA5, EMA20, EMA120 on QQQ Close.
+
+avg_20_120 := (EMA20 + EMA120)/2
+
+Equal guard: if any pair of EMAs are eq(...), no new signals (still process exits/stops).
+
+Daily decision order (evaluate at close t; place orders for next open t+1)
+
+Preconditions / Warmup
+
+If bar_index < warmup_bars: do nothing (no entries; still allow exits if already in a position).
+
+If position == LONG
+
+Stops (path LONG_21 only):
+
+If Close < EMA120*0.98 OR lt(EMA20, EMA120, Close) → Exit 100% at next open; reset state.
+
+Take-profit:
+
+LONG_11: If CrossDown(EMA5, EMA20, Close) → Exit 100%; reset.
+
+LONG_21:
+
+Update was_below := was_below OR lt(EMA5, EMA20, Close)
+
+If was_below has been false at least once after entry and now CrossDown(EMA5, EMA20, Close) → Exit 100%; reset.
+(Simpler equivalent) use a phase flag: “require one CrossUp after entry, then first CrossDown exits.”
+
+Scaling (if not exiting):
+
+LONG_11 scaling: if gt(EMA5, EMA20, Close) && gt(EMA20, EMA120, Close) and scale_steps < 4 → add next 25% notional.
+
+LONG_21 scaling: if (Close < EMA20) && (Close > EMA120) and scale_steps < 4 → add next 25% notional.
+
+If position == SHORT
+
+QQQ-keyed stop check:
+Backtest emulation: if next bar high ≥ short_stop_level, exit at next open (or at stop if modeling intraday). Live logic: intraday watcher closes SQQQ if QQQ trades ≥ short_stop_level.
+
+Close/TP on close signals (if not already stopped):
+
+If gt(EMA20, EMA120, Close) → Exit 100% (your TP).
+
+Else if CrossUp(EMA5, EMA20, Close) OR Close > EMA120 → protective exit 100%.
+
+Scaling (if still short and not exiting):
+
+If lt(EMA5, EMA120, Close) and scale_steps < 2 → add next 50%.
+
+If position == FLAT
+
+Short entry check first (bear priority when 5 < 120):
+
+If lt(EMA5, EMA120, Close) → enter SHORT 50%:
+
+position=SHORT; path=SHORT; scale_steps=1;
+
+short_stop_level := High[t] * 1.02 (QQQ high of entry bar × 1.02)
+
+pos_target_notional := 50% of equity_at_entry
+
+Long entries (only if not already short):
+
+LONG 1.1: If gt(EMA5, EMA20, Close) && gt(EMA20, EMA120, Close) → enter LONG 25%:
+
+position=LONG; path=LONG_11; scale_steps=1; pos_target_notional := 25% of equity_at_entry
+
+LONG 2.1: If gt(EMA20, EMA120, Close) && (Close < avg_20_120) && (Close > EMA120) → enter LONG 25%:
+
+position=LONG; path=LONG_21; scale_steps=1; was_below := lt(EMA5, EMA20, Close); pos_target_notional := 25% of equity_at_entry
+
+Flatten-before-flip rule
+
+Before any new entry signal (opposite side), schedule exit current position at next open, then apply new entry with same next-open timestamp. (In code: resolve conflicts by priority + order above; exits execute first.)
+
+Resets on any full exit
+
+path=NONE; scale_steps=0; was_below=false; short_stop_level=null; pos_target_notional=null
+
+Sizing semantics
+
+On initial entry of a position, set pos_target_notional = k% * equity_at_entry.
+
+Each scale add buys the same notional k% * equity_at_entry.
+
+Block a scale if insufficient cash.
+
+Net exposure must never exceed 100% of equity for the active position path.
+
+Execution notes
+
+All orders are market at next open unless you’re modeling intraday stops on SHORT (QQQ-keyed).
+
+If a stop/TP and a scale signal happen on the same close: Stops > TP > Scaling precedence.
+
+If equality within tolerance for any EMA comparison on a bar, treat as no new entries; exits/stops still apply if their conditions are met with strict cross logic.
