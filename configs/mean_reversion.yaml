@@ -1,0 +1,19 @@
+strategy:
+  name: "mean_reversion"
+  parameters:
+    window: 20
+    threshold: 2.0
+    volume_filter: false
+    rsi_filter: false
+    smooth_signals: false
+
+backtest:
+  initial_cash: 10000
+  commission: 0.001
+  start_date: "2020-01-01"
+  end_date: "2023-01-01"
+
+data:
+  symbol: "AAPL"
+  interval: "1d"
+  source: "yahoo"

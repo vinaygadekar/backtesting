@@ -1,0 +1,32 @@
+//@version=5
+strategy("Green -> Hold 1 Bar (Sanity Test)",
+     overlay=true,
+     initial_capital=10000,
+     default_qty_type=strategy.fixed,
+     default_qty_value=10,
+     commission_type=strategy.commission.percent,
+     commission_value=0.0,                  // set to 0.0 to match Python unless you include fees
+     pyramiding=0,
+     process_orders_on_close=true,          // fills at bar close
+     calc_on_every_tick=false)
+
+// Use on a DAILY chart to match your Python daily bars
+isGreen = close > open
+
+var int entry_bar = na
+
+// Entry: flat & green bar
+entryCond = strategy.position_size == 0 and isGreen
+
+if entryCond
+    strategy.entry("L", strategy.long, qty=10)
+    entry_bar := bar_index
+
+// Exit: exactly next bar's close after entry
+exitCond = strategy.position_size > 0 and not na(entry_bar) and bar_index > entry_bar
+if exitCond
+    strategy.close("L")
+
+// (Optional) visuals
+plotshape(entryCond, title="BUY",  location=location.belowbar, color=color.lime, style=shape.triangleup,   size=size.tiny, text="BUY")
+plotshape(exitCond,  title="SELL", location=location.abovebar, color=color.red,  style=shape.triangledown, size=size.tiny, text="SELL")

@@ -1,0 +1,52 @@
+# 20-120 EMA Trading Strategy Configuration
+
+strategy:
+  name: "EMA20120Strategy"
+  description: "20-120 EMA crossover strategy with dynamic position sizing and stop loss"
+  
+# Strategy Parameters
+parameters:
+  ema_short: 20                    # Short EMA period
+  ema_long: 120                    # Long EMA period
+  slope_short_period: 3            # Period for calculating 20 EMA slope
+  slope_long_period: 7             # Period for calculating 120 EMA slope
+  position_size: 0.25              # Position size per entry (25% of account)
+  partial_exit_ratio: 0.5          # Partial exit ratio (50%)
+
+# Backtesting Configuration
+backtest:
+  start_date: "2020-01-01"         # Start date for backtesting
+  end_date: "2025-06-01"           # End date for backtesting
+  initial_cash: 100000             # Initial capital ($100,000)
+  commission: 0.001                # Commission rate (0.1%)
+  
+# Data Configuration
+data:
+  signal_symbol: "QQQ"             # Symbol for signal generation (chart analysis)
+  trading_symbol: "TQQQ"           # Symbol for actual trading (3x leveraged)
+  interval: "1d"                   # Daily data
+  source: "yahoo"                  # Data source
+  
+# Risk Management
+risk_management:
+  max_position_size: 1.0           # Maximum total position size (100%)
+  stop_loss_enabled: true          # Enable dynamic stop loss
+  
+# Performance Analysis
+analysis:
+  benchmark_symbol: "QQQ"          # Benchmark for comparison (unleveraged)
+  risk_free_rate: 0.02             # Risk-free rate for Sharpe ratio (2%)
+  
+# Visualization Settings
+visualization:
+  plot_signals: true               # Plot buy/sell signals
+  plot_emas: true                  # Plot EMA lines
+  plot_position_size: true         # Plot position size over time
+  plot_stop_loss: true             # Plot stop loss levels
+  
+# Output Settings
+output:
+  save_results: true               # Save backtest results
+  results_directory: "results"     # Directory to save results
+  export_trades: true              # Export individual trades
+  generate_report: true            # Generate performance report

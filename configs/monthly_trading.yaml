@@ -1,0 +1,18 @@
+# Monthly Trading Strategy Configuration
+# Buys 10 shares on first trading day of month, sells on last trading day
+
+strategy:
+  name: "monthly_trading"
+  parameters:
+    shares_per_trade: 10
+
+backtest:
+  initial_cash: 10000
+  commission: 0.001  # 0.1% commission
+  start_date: "2022-01-01"
+  end_date: "2023-12-31"
+
+data:
+  symbol: "AAPL"
+  interval: "1d"
+  source: "yahoo"

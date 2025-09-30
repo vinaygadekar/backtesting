@@ -1,0 +1,60 @@
+# 50-200 EMA with Bollinger Bands Simple Strategy Configuration
+
+strategy:
+  name: "EMA50_200_BBSimple"
+  description: "50-200 EMA with Bollinger Bands strategy trading QQQ with TQQQ/SQQQ"
+  
+# Strategy Parameters
+parameters:
+  # EMA Settings
+  ema_short: 50                    # Short EMA period
+  ema_long: 200                    # Long EMA period
+  tolerance: 1.0e-8                # EMA equality tolerance
+  
+  # Bollinger Bands Settings
+  bb_period: 20                    # Bollinger Bands period
+  bb_std: 2.0                      # Standard deviations for bands
+  
+  # Position Management
+  initial_position_pct: 0.25       # Initial position size (25% of account)
+  scaling_position_pct: 0.20       # Scaling position size (20% of remaining cash)
+  max_scales: 3                    # Maximum number of scaling additions
+  
+  # Short Entry Settings
+  short_entry_buffer_pct: 0.03     # Buffer % below upper BB for short entry (3%)
+  
+  # Account Settings
+  initial_cash: 10000.0            # Starting account balance
+
+# Data Settings
+data:
+  symbol: "QQQ"                    # Primary symbol for calculations
+  long_symbol: "TQQQ"              # Symbol for long positions
+  short_symbol: "SQQQ"             # Symbol for short positions
+  timeframe: "1d"                  # Daily timeframe
+  
+# Backtest Settings
+backtest:
+  start_date: "2020-01-01"
+  end_date: "2024-12-31"
+  commission: 0.0                  # Commission per trade
+  slippage: 0.001                  # Slippage percentage (0.1%)
+
+# Risk Management
+risk:
+  max_position_size: 1.0           # Maximum position size (100% of account)
+  max_drawdown_limit: 0.20         # Maximum allowed drawdown (20%)
+  
+# Strategy Rules Documentation
+rules:
+  long_entry: "Enter long (TQQQ) when 50 EMA > 200 EMA with 25% of account"
+  long_scaling: "Scale long positions when price < upper BB, 20% of remaining cash, max 3 scales"
+  long_take_profit: "Take 50% profit when high or close > upper BB"
+  long_stop_loss: "Close all long positions when 50 EMA <= 200 EMA"
+  
+  short_entry: "Enter short (SQQQ) when 50 EMA < 200 EMA and price > (upper BB - 3%) with 25% of account"
+  short_scaling: "Scale short positions when price > lower BB, 20% of remaining cash, max 3 scales"
+  short_take_profit: "Close 100% of short position when high or close < lower BB"
+  short_stop_loss: "Close all short positions when 50 EMA > 200 EMA"
+  
+  general: "Only one action per day allowed. No simultaneous long and short positions."

@@ -1,0 +1,20 @@
+strategy:
+  name: "momentum"
+  parameters:
+    lookback_period: 10
+    momentum_threshold: 0.02
+    volume_confirmation: true
+    rsi_filter: true
+    trend_filter: false
+    persistence_filter: false
+
+backtest:
+  initial_cash: 10000
+  commission: 0.001
+  start_date: "2020-01-01"
+  end_date: "2023-01-01"
+
+data:
+  symbol: "AAPL"
+  interval: "1d"
+  source: "yahoo"

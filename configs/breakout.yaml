@@ -1,0 +1,23 @@
+strategy:
+  name: "breakout"
+  parameters:
+    lookback_period: 20
+    breakout_threshold: 0.02
+    volume_confirmation: true
+    consolidation_filter: true
+    trend_filter: false
+    mtf_confirmation: false
+    volatility_filter: true
+    signal_filtering: true
+    min_follow_through: 3
+
+backtest:
+  initial_cash: 10000
+  commission: 0.001
+  start_date: "2020-01-01"
+  end_date: "2023-01-01"
+
+data:
+  symbol: "AAPL"
+  interval: "1d"
+  source: "yahoo"

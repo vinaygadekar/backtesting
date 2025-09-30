@@ -1,0 +1,22 @@
+strategy:
+  name: "bollinger_bands"
+  parameters:
+    bb_period: 20                    # Bollinger Bands period (20-day moving average)
+    bb_std: 2.0                     # Standard deviations for bands
+    initial_position_pct: 0.25      # Initial position size (25% of account)
+    scaling_position_pct: 0.20      # Scaling position size (20% of remaining cash)
+    stop_loss_pct: 0.02            # Stop loss percentage below basis line (2%)
+    trend_lookback: 3              # Periods to determine trend direction
+    partial_exit_pct: 0.50         # Percentage of position to exit at upper band (50%)
+    initial_cash: 10000.0          # Starting account balance
+
+backtest:
+  initial_cash: 10000
+  commission: 0.001                # 0.1% commission per trade
+  start_date: "2020-01-01"
+  end_date: "2024-01-01"
+
+data:
+  symbol: "QQQ"                    # Invesco QQQ Trust ETF
+  interval: "1d"                   # Daily timeframe
+  source: "yahoo"
