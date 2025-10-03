@@ -1,0 +1,34 @@
+Let's write a new trading strategy.
+
+Create a folder called stocks-3x-strategy.
+
+We'll be looking at the following stocks for signals and the tickers below is for going long. This is a long only strategy, which means, do not take trades
+when signals do not show up
+
+TESLA - TSLL
+NVDA - NVDL
+MSFT - MSFX
+AMZN - AMZU
+GOOG - GGLL
+META - METU
+PLTR - PLTU
+
+Trade only on 1D chart. Given to you are stocks for calculating signals and their respective 2x leveraged products that we'll buy and sell.
+
+Calculate the 5, 20 and 120 ema
+
+Look at all the tickers daily on each candle. look at 120 days before the start date, so that gives a runway to get 120ema value.
+
+Condition for long entry: The 5ema should cross over the 120 ema. Go long for the stock that this signal is met.
+
+Condition for exit/take profit/stoploss -> When 5ema crosses the 20 ema, exit full position.
+
+Assume a 25000 starting balance. Open position for 100% of the account whenever you do.
+
+No need to look at other stocks if already in a trade since we'll be taking only 1 tickr position at a time.
+
+Compare with 25000 invested in SPY from the start date (not the start-120 days runway period) Buy and Hold with the final performance metric.
+
+Provide a CAGR and total return in %.
+
+Ask if you have any questions or need additional implementation details. Do not assume in case of ambiguity.
