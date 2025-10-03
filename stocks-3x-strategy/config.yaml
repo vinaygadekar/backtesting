@@ -1,0 +1,35 @@
+# Configuration for 5-20-120 EMA Strategy with 2x Leveraged Products
+# Strategy: Long only, monitor EMAs on original stocks, trade 2x leveraged products
+
+strategy_name: "5-20-120 EMA 2x Leveraged Strategy"
+
+# Stock pairs: Original stock for signals -> 2x leveraged product for trading
+stock_pairs:
+  TSLA: TSLL
+  NVDA: NVDL
+  MSFT: MSFX
+  AMZN: AMZU
+  GOOG: GGLL
+  META: METU
+  PLTR: PLTU
+
+# EMA periods
+ema_periods:
+  fast: 5
+  medium: 20
+  slow: 120
+
+# Backtest parameters
+backtest:
+  start_date: "2020-01-01"
+  end_date: "2025-09-30"
+  initial_capital: 100000
+  position_size: 1.0  # 100% of account on each trade
+  
+# Entry condition: 5 EMA crosses above 120 EMA on original stock
+# Exit condition: 5 EMA crosses below 20 EMA on original stock
+
+# Benchmark
+benchmark:
+  ticker: SPY
+  initial_capital: 100000
